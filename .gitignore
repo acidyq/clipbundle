@@ -1,0 +1,5 @@
+node_modules/
+.deploy/
+.herenow/
+.remember/
+.DS_Store

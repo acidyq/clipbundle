@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ClipBundle — drive an app with an LLM through copy/paste</title>
+<meta name="description" content="A framework-agnostic TypeScript module that lets a free web chatbot operate your app's command bus over copy/paste. No API key, no metered cost — the ffcall/1 protocol." />
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #14171c;
+    --panel-2: #181c22;
+    --ink: #e7ecf2;
+    --muted: #9aa6b2;
+    --faint: #6b7682;
+    --line: #232a32;
+    --accent: #7cc4ff;
+    --accent-2: #b69bff;
+    --good: #5fd0a0;
+    --warn: #ffcf7a;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1100px 700px at 78% -8%, #1a2230 0%, var(--bg) 55%) no-repeat, var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 22px; }
+
+  header.hero { padding: 84px 0 36px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 12.5px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px;
+    background: var(--panel);
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px var(--good); }
+  h1 {
+    font-size: clamp(34px, 6vw, 58px); line-height: 1.04; letter-spacing: -0.02em;
+    margin: 22px 0 0; font-weight: 680;
+  }
+  h1 .grad {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { font-size: clamp(17px, 2.4vw, 21px); color: var(--muted); max-width: 660px; margin: 20px 0 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .btn {
+    font-family: var(--mono); font-size: 14px; padding: 11px 18px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    display: inline-flex; align-items: center; gap: 9px; transition: border-color .15s, transform .05s;
+  }
+  .btn:hover { text-decoration: none; border-color: #36414d; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: linear-gradient(100deg, rgba(124,196,255,.16), rgba(182,155,255,.16)); border-color: #2f4a63; color: #dcebff; }
+
+  section { padding: 30px 0; border-top: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin: 0 0 12px; }
+  h2 { font-size: 25px; letter-spacing: -0.01em; margin: 0 0 14px; font-weight: 640; }
+  p.note { color: var(--muted); }
+
+  pre {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.7;
+    color: #d4dde7; margin: 0;
+  }
+  pre.diagram { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  code.inline { font-family: var(--mono); font-size: .9em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: #cfe3f5; }
+  .tok-k { color: var(--accent-2); }
+  .tok-s { color: var(--good); }
+  .tok-c { color: var(--faint); }
+  .tok-f { color: var(--warn); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; }
+  .card h3 { margin: 0 0 7px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card .ix { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 600; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; }
+  td.mono, code.path { font-family: var(--mono); font-size: 13px; }
+  td .desc { color: var(--muted); }
+
+  .files a { display: inline-block; }
+  footer { padding: 40px 0 70px; color: var(--faint); font-size: 13.5px; border-top: 1px solid var(--line); }
+  .pill { font-family: var(--mono); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge"><span class="dot"></span> ffcall/1 · key-free · ToS-clean</span>
+    <h1>Drive an app with an LLM<br/>through <span class="grad">copy / paste</span>.</h1>
+    <p class="lede">
+      ClipBundle is a small, framework-agnostic TypeScript module that lets a
+      <em>free</em> web chatbot — Claude.ai, ChatGPT, Gemini — operate your app's
+      command bus. No API key. No metered spend. The human is the transport.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="./README.md">Read the primer →</a>
+      <a class="btn" href="./src/clipboardAgent.ts">src/clipboardAgent.ts</a>
+      <a class="btn" href="./docs/PROTOCOL.md">The ffcall/1 spec</a>
+    </div>
+  </header>
+
+  <section>
+    <p class="eyebrow">Why it exists</p>
+    <h2>A pasted web chat, given the machinery of tool-use.</h2>
+    <p class="note">
+      A normal in-app agent calls a model API directly — that means an API key the
+      user must trust you with, and metered spend on every token. Many people
+      already pay for Claude.ai / ChatGPT Plus / Gemini and would rather use
+      <em>that</em> session. But a pasted chat gives you none of what makes tool-use
+      work: no structured call list, no <code class="inline">tool_use_id</code>
+      plumbing, no way to reference an id the model just minted. ClipBundle's
+      <code class="inline">ffcall/1</code> protocol recreates exactly those three
+      things in plain text — so the <em>same</em> tool catalog and executor that
+      power an API agent also work over copy/paste.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">The loop in one picture</p>
+    <pre class="diagram">  your app  ──►  buildInitialPrompt(host, req)  ──►  clipboard
+                                                         │
+                       user pastes into a FREE web chatbot
+                                                         ▼
+                              ┌──────────────────┐
+                              │  Claude / GPT /  │  emits ONE ```ffcall block
+                              │  Gemini (web UI) │  of JSON Lines
+                              └────────┬─────────┘
+                       user copies the reply, pastes back
+                                       ▼
+   applyPaste(host, reply):  validate ─► resolve "$N" ─► executeTool×
+       ─► runEval ─► build continuation block ─► clipboard ──► paste back ↩
+   (until the header says status:"done")</pre>
+    <p class="note" style="margin-top:14px">
+      One <code class="inline">applyPaste</code> = one batch of tool calls = one
+      undo entry. Errors ride back into the continuation block, so the model
+      self-corrects on the next paste.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">30-second integration</p>
+    <h2>Implement one object. That's the whole contract.</h2>
+    <pre><span class="tok-k">import</span> { buildInitialPrompt, applyPaste, copyText } <span class="tok-k">from</span> <span class="tok-s">"clipbundle/src/clipboardAgent"</span>;
+<span class="tok-k">import type</span> { ClipHost } <span class="tok-k">from</span> <span class="tok-s">"clipbundle/src/host"</span>;
+
+<span class="tok-k">const</span> host: ClipHost = { <span class="tok-c">/* tools(), executeTool(), system(), stateSummary() */</span> };
+
+<span class="tok-c">// ① user submits a request:</span>
+<span class="tok-k">await</span> copyText(buildInitialPrompt(host, userRequest));   <span class="tok-c">// → clipboard, paste into chatbot</span>
+
+<span class="tok-c">// ② user pastes the chatbot's reply back:</span>
+<span class="tok-k">const</span> rep = <span class="tok-k">await</span> applyPaste(host, pastedReply, logEvent);
+<span class="tok-k">if</span> (rep.nextPrompt) <span class="tok-k">await</span> copyText(rep.nextPrompt);      <span class="tok-c">// continuation → repeat</span>
+<span class="tok-c">// rep.status === "done" && !rep.hadError  → finished</span></pre>
+    <p class="note" style="margin-top:14px">
+      Prefer state &amp; guardrails? Wrap it in a
+      <code class="inline">ClipSession</code> — turn counting with a runaway guard,
+      a replayable transcript, a clean <code class="inline">done</code> signal, and
+      a double-apply guard, all for free.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">What makes it robust</p>
+    <h2>Built for the messy reality of pasted chatbot output.</h2>
+    <div class="grid">
+      <div class="card"><div class="ix">$N</div><h3>Id references that can't fail silently</h3><p>Backward-only <code class="inline">"$N"</code> resolution with precise warnings, plus an <code class="inline">[id=…]</code> echo so the model can reference objects across batches.</p></div>
+      <div class="card"><div class="ix">validate</div><h3>Catalog pre-flight</h3><p>Unknown tool or missing arg becomes a self-correcting <code class="inline">ERROR</code> line with a “did you mean?” hint — the validation the API backend gets for free.</p></div>
+      <div class="card"><div class="ix">parse</div><h3>Forgiving parser</h3><p>Smart quotes, re-tagged fences, truncated blocks, pretty-printed JSON, arrays, and trailing commas all still apply instead of failing.</p></div>
+      <div class="card"><div class="ix">errors</div><h3>Errors are data, not exceptions</h3><p><code class="inline">applyPaste</code> never throws; every failure becomes a line the user pastes straight back so the model fixes itself.</p></div>
+      <div class="card"><div class="ix">undo</div><h3>One paste, one undo</h3><p><code class="inline">beginGroup()</code> brackets each batch, so a whole pasted plan collapses into a single undo entry.</p></div>
+      <div class="card"><div class="ix">tested</div><h3>40 tests, zero deps</h3><p>The tolerances that matter are pinned by a vitest corpus of deliberately-messy pastes. Pure TypeScript, no runtime dependencies.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Browse the bundle</p>
+    <h2>Everything is here, readable.</h2>
+    <table class="files">
+      <tr><th>Path</th><th>What it is</th></tr>
+      <tr><td class="mono"><a class="path" href="./README.md">README.md</a></td><td class="desc">The primer — start here.</td></tr>
+      <tr><td class="mono"><a class="path" href="./docs/PROTOCOL.md">docs/PROTOCOL.md</a></td><td class="desc">The ffcall/1 wire format, in full.</td></tr>
+      <tr><td class="mono"><a class="path" href="./docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a></td><td class="desc">How it works internally + the two-backend design.</td></tr>
+      <tr><td class="mono"><a class="path" href="./docs/PORTING.md">docs/PORTING.md</a></td><td class="desc">Step-by-step: add ClipBundle to a new app.</td></tr>
+      <tr><td class="mono"><a class="path" href="./src/clipboardAgent.ts">src/clipboardAgent.ts</a></td><td class="desc">The ffcall/1 engine: prompt / parse / apply / session.</td></tr>
+      <tr><td class="mono"><a class="path" href="./src/host.ts">src/host.ts</a></td><td class="desc">The ClipHost contract you implement.</td></tr>
+      <tr><td class="mono"><a class="path" href="./src/exampleHost.ts">src/exampleHost.ts</a></td><td class="desc">A todo-app host showing the whole contract.</td></tr>
+      <tr><td class="mono"><a class="path" href="./__tests__/parserHardening.test.ts">__tests__/</a></td><td class="desc">The vitest corpus — 40 cases.</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    <div class="row">
+      <span class="pill">TypeScript</span>
+      <span class="pill">no API key</span>
+      <span class="pill">no metered cost</span>
+      <span class="pill">framework-agnostic</span>
+    </div>
+    <p style="margin-top:14px">
+      ClipBundle — extracted from FusionForge's “Better Clipboard” agent backend.
+      It reads and writes the clipboard only; it never scripts or automates any
+      chat service. That is the whole point, and the line it does not cross.
+    </p>
+    <p style="margin-top:18px">
+      <a href="./docs/ARCHITECTURE.md">Architecture</a> ·
+      <a href="./docs/PORTING.md">Porting guide</a> ·
+      <a href="./README.md">README</a>
+    </p>
+  </footer>
+
+</div>
+</body>
+</html>
